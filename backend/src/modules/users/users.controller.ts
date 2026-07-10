@@ -1,32 +1,28 @@
-import { Request, Response } from "express";
-import { z } from "zod";
-import { prisma } from "../../database/prisma";
+import { Body, Controller, Get, Post } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { CreateUserDto } from './dto/create-user.dto';
+import { UsersService } from './users.service';
+import { UseGuards } from '@nestjs/common';
+import { ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
-const createUserSchema = z.object({
-  name: z.string().min(2),
-  phone: z.string().min(8),
-  email: z.string().email().optional()
-});
+@ApiTags('Users')
+@ApiBearerAuth('JWT-auth')
+@UseGuards(JwtAuthGuard)
+@Controller('users')
 
-export async function createUser(req: Request, res: Response) {
-  const data = createUserSchema.parse(req.body);
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
 
-  const user = await prisma.user.upsert({
-    where: { phone: data.phone },
-    update: {
-      name: data.name,
-      email: data.email
-    },
-    create: data
-  });
+  @Post()
+  async create(@Body() data: CreateUserDto) {
+    return this.usersService.create(data);
+  }
 
-  return res.status(201).json(user);
-}
+  @Get()
+  async findAll() {
+    return this.usersService.findAll();
+  }
 
-export async function listUsers(_: Request, res: Response) {
-  const users = await prisma.user.findMany({
-    orderBy: { createdAt: "desc" }
-  });
-
-  return res.json(users);
+  
 }
