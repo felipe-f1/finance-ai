@@ -117,7 +117,11 @@ export class TransactionsService {
     const month = query.month ?? now.getMonth() + 1;
     const year = query.year ?? now.getFullYear();
 
-    const { income, expenses } = await this.transactionsRepository.getMonthlySummary(userId, month, year);
+    const { income, expenses, expensesByCategory } = await this.transactionsRepository.getMonthlySummary(
+      userId,
+      month,
+      year,
+    );
 
     const incomeDecimal = new Prisma.Decimal(income);
     const expensesDecimal = new Prisma.Decimal(expenses);
@@ -128,6 +132,10 @@ export class TransactionsService {
       income: incomeDecimal,
       expenses: expensesDecimal,
       balance: incomeDecimal.minus(expensesDecimal),
+      expensesByCategory: expensesByCategory.map((c) => ({
+        category: c.category,
+        amount: new Prisma.Decimal(c.amount),
+      })),
     };
   }
 }
