@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 
 import { UsersModule } from '../users/users.module';
+import { JWT_SECRET } from './jwt.constants';
 
 @Module({
   imports: [
@@ -14,7 +15,7 @@ import { UsersModule } from '../users/users.module';
     PassportModule,
     JwtModule.register({
       global: true,
-      secret: 'finance-ai-secret',
+      secret: JWT_SECRET,
       signOptions: {
         expiresIn: '7d',
       },
