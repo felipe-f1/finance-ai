@@ -71,19 +71,37 @@ export class TransactionsRepository {
   }
 
   async getMonthlySummary(userId: string, month: number, year: number) {
-    const result = await this.prisma.transaction.groupBy({
-      by: ['type'],
-      where: {
-        account: { userId },
-        date: buildDateRangeFilter(month, year),
-      },
-      _sum: { amount: true },
-    });
+    const dateFilter = buildDateRangeFilter(month, year);
 
-    const income = result.find((r) => r.type === TransactionType.INCOME)?._sum.amount ?? 0;
-    const expenses = result.find((r) => r.type === TransactionType.EXPENSE)?._sum.amount ?? 0;
+    const [byType, byCategory] = await Promise.all([
+      this.prisma.transaction.groupBy({
+        by: ['type'],
+        where: {
+          account: { userId },
+          date: dateFilter,
+        },
+        _sum: { amount: true },
+      }),
+      this.prisma.transaction.groupBy({
+        by: ['category'],
+        where: {
+          account: { userId },
+          type: TransactionType.EXPENSE,
+          date: dateFilter,
+        },
+        _sum: { amount: true },
+      }),
+    ]);
 
-    return { income, expenses };
+    const income = byType.find((r) => r.type === TransactionType.INCOME)?._sum.amount ?? 0;
+    const expenses = byType.find((r) => r.type === TransactionType.EXPENSE)?._sum.amount ?? 0;
+
+    const expensesByCategory = byCategory.map((r) => ({
+      category: r.category ?? 'Sem categoria',
+      amount: r._sum.amount ?? 0,
+    }));
+
+    return { income, expenses, expensesByCategory };
   }
 }
 
